@@ -1,0 +1,66 @@
+# ============================================================
+# .gitignore for rv32i_librelane — LibreLane / OpenROAD project
+# Only include: RTL, config, pin order, key reports, GDS images
+# ============================================================
+
+# ---- Ignore everything in runs/ EXCEPT the specific files we want ----
+runs/**/tmp/
+runs/**/*.odb
+runs/**/*.def
+runs/**/*.lef
+runs/**/*.spef
+runs/**/*.spice
+runs/**/*.sdf
+runs/**/*.gds
+runs/**/*.mag
+runs/**/*.mag.ext
+runs/**/*.tcl
+runs/**/*.log
+runs/**/*.lib
+runs/**/*.pklz
+runs/**/*.gz
+runs/**/sta.log
+runs/**/_env*
+runs/**/COMMANDS
+runs/**/runtime.txt
+runs/**/process_stats.json
+runs/**/rv32i_top__*.sdf
+runs/**/rv32i_top__*.lib
+runs/**/filter_unannotated*
+
+# Keep these explicitly (negations must come AFTER the patterns above)
+!runs/*/resolved.json
+!runs/*/final/metrics.json
+!runs/*/55-openroad-stapostpnr/summary.rpt
+!runs/*/55-openroad-stapostpnr/*/max.rpt
+!runs/*/55-openroad-stapostpnr/*/min.rpt
+!runs/*/55-openroad-stapostpnr/*/clock.rpt
+!runs/*/55-openroad-stapostpnr/*/skew.max.rpt
+!runs/*/55-openroad-stapostpnr/*/skew.min.rpt
+!runs/*/55-openroad-stapostpnr/*/wns.max.rpt
+!runs/*/55-openroad-stapostpnr/*/wns.min.rpt
+!runs/*/55-openroad-stapostpnr/*/tns.max.rpt
+!runs/*/55-openroad-stapostpnr/*/tns.min.rpt
+!runs/*/55-openroad-stapostpnr/*/violator_list.rpt
+!runs/*/55-openroad-stapostpnr/*/power.rpt
+!runs/*/06-yosys-synthesis/reports/stat.rpt
+!runs/*/70-netgen-lvs/reports/
+!runs/*/64-magic-drc/reports/
+!runs/*/65-klayout-drc/reports/
+!runs/*/flow.log
+!runs/*/warning.log
+!runs/*/error.log
+
+# Python caches
+__pycache__/
+*.pyc
+*.pyo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+*.swp
+*.bak

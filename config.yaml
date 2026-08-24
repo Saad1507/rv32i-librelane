@@ -1,0 +1,112 @@
+# =============================================================================
+# rv32i_top -- LibreLane / SKY130A configuration
+#
+# Revised after reviewing RUN_2026-08-24_09-50-16:
+#   - FP_SIZING was "relative" @ FP_CORE_UTIL 45%, but post-CTS/hold/timing-
+#     repair buffering grew the design to 133,521 um^2 of real (non-fill)
+#     cell area, which packed the 470x468um auto-sized core to 60.7%
+#     density -- right against the PL_TARGET_DENSITY ceiling. That's the
+#     source of the heavy congestion in the layout screenshot, the 232x
+#     GRT-0041 warnings, and the up-to-95 DRC errors mid-route (all
+#     eventually resolved, but only after extra RRR iterations).
+#   - The 5.52um core-to-die margin was also too narrow for the PDN core
+#     ring (needs offset + 2*width + spacing =~ 7.6um), which is exactly
+#     why the flow logged "[PDN-0239] Ring shape falls outside the die
+#     bounds."
+#   - Fix: switch to FP_SIZING absolute with a core sized off the measured
+#     cell area for ~43% final density, a uniform 20um die margin (enough
+#     to fully contain the ring), and a relaxed PDN grid, since measured
+#     IR drop on the old dense grid was ~7e-5 V on a 1.8V rail -- this
+#     design's ~15mW power budget does not need a tight strap pitch.
+# =============================================================================
+
+# Basics
+
+DESIGN_NAME: rv32i_top
+VERILOG_FILES: dir::src/*.v
+CLOCK_PORT: clk
+CLOCK_PERIOD: 5
+SYNTH_STRATEGY: "DELAY 0"
+
+# Floorplan -- absolute sizing
+#
+# Core: 552 x 560 um = 309,120 um^2 -> 133,521 / 309,120 =~ 43% density
+#   (vs. 60.7% previously), giving routing headroom under the density cap.
+# Die:  592 x 600 um -> uniform 20um margin on all four sides.
+
+FP_SIZING: absolute
+DIE_AREA: [0, 0, 592, 600]
+CORE_AREA: [20, 20, 572, 580]
+
+# Power Distribution Network
+#
+# Ring: offset 8 + width 3.1 + spacing 1.7 + width 3.1 = 15.9um of required
+#   clearance, comfortably inside the new 20um margin (4.1um to spare) --
+#   this is what keeps the ring on-die.
+# Straps: pitch relaxed 30um -> 90um and width trimmed to 3.1um to free up
+#   met4/met5 routing resource that the old dense grid was consuming
+#   unnecessarily for this design's power budget.
+
+FP_PDN_CORE_RING: true
+FP_PDN_ENABLE_RAILS: true
+FP_PDN_HORIZONTAL_LAYER: met5
+FP_PDN_VERTICAL_LAYER: met4
+
+PDN_VWIDTH: 3.1
+PDN_HWIDTH: 3.1
+PDN_VPITCH: 90
+PDN_HPITCH: 90
+PDN_VOFFSET: 10
+PDN_HOFFSET: 10
+PDN_SKIPTRIM: true
+
+PDN_CORE_RING_VWIDTH: 3.1
+PDN_CORE_RING_HWIDTH: 3.1
+PDN_CORE_RING_VSPACING: 1.7
+PDN_CORE_RING_HSPACING: 1.7
+PDN_CORE_RING_VOFFSET: 8
+PDN_CORE_RING_HOFFSET: 8
+
+PNR_SDC_FILE: dir::src/impl.sdc
+SIGNOFF_SDC_FILE: dir::src/signoff.sdc
+
+# Pin Order
+
+IO_PIN_ORDER_CFG: dir::pin_order.cfg
+
+# Timing / Signal Integrity
+
+MAX_TRANSITION_CONSTRAINT: 0.75
+MAX_FANOUT_CONSTRAINT: 10
+MAX_CAPACITANCE_CONSTRAINT: 0.2
+
+# Global Placement
+
+PL_TARGET_DENSITY: 0.55
+PL_TIMING_DRIVEN: true
+PL_RESIZER_TIMING_OPTIMIZATIONS: true
+PL_RESIZER_DESIGN_OPTIMIZATIONS: true
+PL_RESIZER_BUFFER_INPUT_PORTS: true
+PL_RESIZER_MAX_SLEW_MARGIN: 10
+PL_RESIZER_MAX_CAP_MARGIN: 10
+GPL_CELL_PADDING: 2
+DPL_CELL_PADDING: 2
+
+# CTS
+
+CTS_CLK_BUFFERS:
+  - sky130_fd_sc_hd__clkbuf_1
+  - sky130_fd_sc_hd__clkbuf_2
+  - sky130_fd_sc_hd__clkbuf_4
+  - sky130_fd_sc_hd__clkbuf_8
+
+CTS_ROOT_BUFFER: sky130_fd_sc_hd__clkbuf_8
+
+CTS_SINK_CLUSTERING_ENABLE: true
+CTS_SINK_CLUSTERING_SIZE: 8
+CTS_SINK_CLUSTERING_MAX_DIAMETER: 30
+
+# Technology-Specific Configs
+
+pdk::sky130*:
+  CLOCK_PERIOD: 5.0
