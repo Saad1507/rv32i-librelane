@@ -267,8 +267,8 @@ IR drop analysis at the nominal corner:
 
 | Rail | Worst IR Drop | Average IR Drop |
 | :--- | :--- | :--- |
-| VPWR (1.8 V) | 0.194 mV | ~negligible |
-| VGND | 0.382 mV | ~negligible |
+| VPWR (1.8 V) | 0.194 mV | negligible |
+| VGND | 0.382 mV | negligible |
 
 The IR drop is extremely low because the design's total power at 20 ns is only **~15.85 mW**.
 
@@ -287,27 +287,32 @@ Post-route STA was performed across 9 PVT corners. The worst-case results (acros
 
 | Metric | Worst-Case Corner | Value |
 | :--- | :--- | :--- |
-| Hold Worst Slack | `max_ss_100C_1v60` | **+0.2548 ns** ✅ |
-| Hold TNS | All corners | 0.0000 ns ✅ |
-| Hold Violations | All corners | 0 ✅ |
-| Setup Worst Slack | `max_ss_100C_1v60` | **+5.1393 ns** ✅ |
-| Setup TNS | All corners | 0.0000 ns ✅ |
-| Setup Violations | All corners | 0 ✅ |
+| Hold Worst Slack | `max_ss_100C_1v60` | +0.2548 ns |
+| Hold TNS | All corners | 0.0000 ns |
+| Hold Violations | All corners | 0 |
+| Setup Worst Slack | `max_ss_100C_1v60` | +5.1393 ns |
+| Setup TNS | All corners | 0.0000 ns |
+| Setup Violations | All corners | 0 |
 
-**Timing interpretation:** The design passes all setup and hold checks at every corner with substantial margin. At the nominal corner (tt/25°C/1.8V), the worst setup slack is **+10.55 ns** (against a 20 ns period), meaning the critical path completes in approximately `20 − 10.55 = 9.45 ns`. The actual critical path from `resetn` through the PicoRV32 decode/execute logic spans multiple buffered fanout stages and terminates at a flip-flop in the register file or control datapath.
+**Timing interpretation:** The design passes all setup and hold checks at every corner with substantial margin. At the nominal corner (tt/25°C/1.8V), the worst setup slack is +10.55 ns against a 20 ns period. The actual critical path completes in approximately `20 − 10.55 = 9.45 ns` at nominal, and `20 − 5.14 = 14.86 ns` at the worst slow-slow corner. The path originates at the `resetn` input port and propagates through PicoRV32 decode/execute logic before terminating at a register file flip-flop.
 
-**Estimated Fmax (Run 2):** The critical data path delay is ~9.45 ns at the nominal corner and ~14.86 ns at the worst slow-slow corner. This implies:
+**Frequency Analysis — Run 2:**
 
-> **Fmax ≈ 1 / 14.86 ns ≈ 67 MHz** (inferred from slow-slow worst path)
+The clock period constraint was 20 ns. The critical path delay at each corner is derived as `T_period − WNS`:
 
-This is a conservative corner estimate. At nominal conditions the achievable frequency would be higher, but 67 MHz represents the process-corner-safe maximum frequency.
+| Corner | WNS | Critical Path Delay | Implied Fmax |
+| :--- | :--- | :--- | :--- |
+| nom_tt_025C_1v80 | +10.55 ns | 9.45 ns | ~105 MHz |
+| max_ss_100C_1v60 | +5.14 ns | 14.86 ns | ~67 MHz |
+
+The process-corner-safe maximum frequency for Run 2 is **~67 MHz**, derived from the worst slow-slow corner. At the nominal operating condition the design is capable of approximately **~105 MHz**.
 
 ### DRC — Run 2
 
 | Tool | DRC Errors |
 | :--- | :--- |
-| Magic | **0** ✅ |
-| KLayout | **0** ✅ |
+| Magic | 0 |
+| KLayout | 0 |
 
 Both Magic and KLayout report zero DRC violations. The layout is fully DRC-clean.
 
@@ -323,11 +328,11 @@ Final result: Circuits match uniquely.
 
 | Metric | Value |
 | :--- | :--- |
-| LVS Device Differences | **0** ✅ |
-| LVS Net Differences | **0** ✅ |
-| LVS Unmatched Devices | **0** ✅ |
-| LVS Unmatched Nets | **0** ✅ |
-| Overall Result | **PASS** ✅ |
+| LVS Device Differences | 0 |
+| LVS Net Differences | 0 |
+| LVS Unmatched Devices | 0 |
+| LVS Unmatched Nets | 0 |
+| Overall Result | Circuits match uniquely |
 
 ### GDS — Run 2
 
@@ -354,7 +359,7 @@ Under the 5 ns constraint, the OpenROAD timing-driven placer and resizer aggress
 | :--- | :--- | :--- | :--- |
 | Final Cell Count | 66,414 | 65,410 | −1,004 |
 | Utilization | 44.28% | 46.31% | +2.03% |
-| Timing Repair Buffers | 2,426 | **2,874** | +448 |
+| Timing Repair Buffers | 2,426 | 2,874 | +448 |
 | Combinational Cells | 5,303 | 5,305 | +2 |
 | Sequential Cells | 1,816 | 1,816 | 0 |
 
@@ -364,8 +369,8 @@ The resizer inserted **448 additional buffers** versus Run 2, reflecting the ext
 
 | Metric | Run 2 | Run 3 |
 | :--- | :--- | :--- |
-| Worst Setup Skew | 0.238 ns | **0.223 ns** |
-| Worst Hold Skew | −0.234 ns | **−0.222 ns** |
+| Worst Setup Skew | 0.238 ns | 0.223 ns |
+| Worst Hold Skew | −0.234 ns | −0.222 ns |
 
 Clock skew is marginally better in Run 3, consistent with the slightly more compact clustering that results from higher buffer insertion.
 
@@ -375,8 +380,8 @@ The PDN configuration is identical to Run 2. IR drop increased significantly due
 
 | Rail | Worst IR Drop | Average IR Drop |
 | :--- | :--- | :--- |
-| VPWR (1.8 V) | **0.880 mV** | ~0.178 mV avg on VGND |
-| VGND | **1.246 mV** | — |
+| VPWR (1.8 V) | 0.880 mV | ~0.178 mV avg on VGND |
+| VGND | 1.246 mV | — |
 
 Total power at 5 ns (Run 3) is **~65.73 mW** vs. ~15.85 mW at 20 ns — approximately 4× higher due to the higher switching activity frequency. IR drop remains well within typical 10% rail tolerance.
 
@@ -384,9 +389,9 @@ Total power at 5 ns (Run 3) is **~65.73 mW** vs. ~15.85 mW at 20 ns — approxim
 
 | Metric | Run 2 | Run 3 |
 | :--- | :--- | :--- |
-| Global Route Wirelength | 615,079 | **641,562** |
-| Detailed Route Wirelength | 437,872 | **457,484** |
-| Max Net Wirelength | 800.5 | **818.41** |
+| Global Route Wirelength | 615,079 | 641,562 |
+| Detailed Route Wirelength | 437,872 | 457,484 |
+| Max Net Wirelength | 800.5 | 818.41 |
 
 Run 3 required ~4.6% more total wirelength due to the additional buffers inserted during post-CTS timing repair. The routing completed cleanly with zero DRC violations.
 
@@ -396,29 +401,32 @@ This is the most critical distinction between the two runs.
 
 | Metric | Worst-Case Corner | Value |
 | :--- | :--- | :--- |
-| Hold Worst Slack | `max_ss_100C_1v60` | **+0.1189 ns** ✅ |
-| Hold TNS | All corners | 0.0000 ns ✅ |
-| Hold Violations | All corners | 0 ✅ |
-| Setup Worst Slack | `max_ss_100C_1v60` | **−2.6406 ns** ❌ |
-| Setup TNS | `max_ss_100C_1v60` | −2,215 ns (4,844 paths) ❌ |
-| Setup Violations | All corners combined | **4,844** ❌ |
+| Hold Worst Slack | `max_ss_100C_1v60` | +0.1189 ns |
+| Hold TNS | All corners | 0.0000 ns |
+| Hold Violations | All corners | 0 |
+| Setup Worst Slack | `max_ss_100C_1v60` | −2.6406 ns |
+| Setup TNS | `max_ss_100C_1v60` | −2,215 ns (4,844 paths) |
+| Setup Violations | All corners combined | 4,844 |
 
-**Timing interpretation:** The 5 ns constraint is **not met** at the slow-slow corner. At the nominal `tt_025C_1v80` corner, setup slack is **+1.15 ns** (passing) — meaning the design *would* function correctly at the nominal PVT operating point. However, at the worst slow-corner (`ss_100C_1v60`), 4,844 paths fail with a worst slack of −2.64 ns.
+**Timing interpretation:** The 5 ns constraint is not met at the slow-slow corner. At the nominal `tt_025C_1v80` corner, setup slack is +1.15 ns (timing passes) — the design would function correctly at the nominal PVT operating point. However, at the worst slow-corner (`ss_100C_1v60`), 4,844 paths fail with a worst slack of −2.64 ns, indicating the constraint is too tight for this library and process corner.
 
-**Estimated Fmax (Run 3):** The critical path arrives at the register endpoint at approximately `5 + 2.64 = 7.64 ns` at the worst slow corner. This implies:
+**Frequency Analysis — Run 3:**
 
-> **Fmax ≈ 1 / 7.64 ns ≈ 130 MHz** (inferred from slow-slow critical path; conservatively process-corner safe)
+The clock period constraint was 5 ns. The critical path delay at each corner is derived as `T_period − WNS`:
 
-At the nominal corner, where timing passes cleanly, Fmax is approximately:
+| Corner | WNS | Critical Path Delay | Implied Fmax |
+| :--- | :--- | :--- | :--- |
+| nom_tt_025C_1v80 | +1.15 ns | 3.85 ns | ~260 MHz |
+| max_ss_100C_1v60 | −2.64 ns | 7.64 ns | ~131 MHz |
 
-> **Fmax_nominal ≈ 1 / (5 − 1.15) ns ≈ 1 / 3.85 ns ≈ 260 MHz** (nominal corner only)
+The timing constraint of 5 ns is **met at the nominal corner** but **not met at the slow-slow corner**. The process-corner-safe maximum frequency is **~131 MHz**, representing the frequency at which the design would reliably close timing even under worst-case process, voltage, and temperature conditions.
 
 ### DRC — Run 3
 
 | Tool | DRC Errors |
 | :--- | :--- |
-| Magic | **0** ✅ |
-| KLayout | **0** ✅ |
+| Magic | 0 |
+| KLayout | 0 |
 
 ### LVS — Run 3
 
@@ -430,9 +438,9 @@ Final result: Circuits match uniquely.
 
 | Metric | Value |
 | :--- | :--- |
-| LVS Device Differences | **0** ✅ |
-| LVS Net Differences | **0** ✅ |
-| Overall Result | **PASS** ✅ |
+| LVS Device Differences | 0 |
+| LVS Net Differences | 0 |
+| Overall Result | Circuits match uniquely |
 
 ### GDS — Run 3
 
@@ -447,47 +455,55 @@ GDSII generated successfully. The layout is visually nearly identical to Run 2, 
 
 | Parameter | Run 2 | Run 3 |
 | :--- | :--- | :--- |
-| **Clock Constraint** | 20 ns (50 MHz target) | 5 ns (200 MHz target) |
+| **Clock Constraint** | 20 ns | 5 ns |
+| **Target Frequency** | 50 MHz | 200 MHz |
 | **Die Area** | 355,200 µm² | 355,200 µm² |
 | **Core Area** | 307,539 µm² | 307,539 µm² |
 | **Utilization** | 44.28% | 46.31% |
 | **Cell Count (final)** | 66,414 | 65,410 |
 | **Sequential Cells** | 1,816 | 1,816 |
 | **Timing Repair Buffers** | 2,426 | 2,874 |
-| **Worst Hold Slack** | +0.2548 ns ✅ | +0.1189 ns ✅ |
-| **Worst Setup Slack** | +5.1393 ns ✅ | −2.6406 ns ❌ |
-| **Setup Violations** | 0 ✅ | 4,844 ❌ |
-| **Estimated Fmax (slow corner)** | ~67 MHz | ~130 MHz |
+| **Worst Hold Slack** | +0.2548 ns | +0.1189 ns |
+| **Worst Setup Slack** | +5.1393 ns | −2.6406 ns |
+| **Setup Violations** | 0 | 4,844 |
+| **Critical Path (nom corner)** | 9.45 ns | 3.85 ns |
+| **Critical Path (ss corner)** | 14.86 ns | 7.64 ns |
+| **Fmax — Nominal Corner** | ~105 MHz | ~260 MHz |
+| **Fmax — Slow-Slow Corner** | ~67 MHz | ~131 MHz |
 | **Total Power** | ~15.85 mW | ~65.73 mW |
 | **Worst IR Drop (VPWR)** | 0.194 mV | 0.880 mV |
 | **Worst Clock Skew** | 0.238 ns | 0.223 ns |
 | **Route Wirelength** | 437,872 | 457,484 |
-| **DRC (Magic)** | **0** ✅ | **0** ✅ |
-| **DRC (KLayout)** | **0** ✅ | **0** ✅ |
-| **LVS** | **PASS** ✅ | **PASS** ✅ |
-| **GDS** | Generated ✅ | Generated ✅ |
+| **DRC (Magic)** | 0 errors | 0 errors |
+| **DRC (KLayout)** | 0 errors | 0 errors |
+| **LVS** | Circuits match uniquely | Circuits match uniquely |
+| **GDS** | Generated | Generated |
 
 ---
 
 ## Timing Analysis
 
-The two runs reveal a classic ASIC design tradeoff:
+The two runs reveal a classic ASIC design tradeoff between achievable frequency, routing congestion, and timing closure across process corners.
 
-**Run 2 (20 ns)** demonstrates that the RV32I implementation in SKY130A can deliver a **DRC-clean, LVS-correct GDSII layout** comfortably within a relaxed timing budget. Every setup and hold path passes across all 9 PVT corners, and the estimated worst-case Fmax is approximately **67 MHz**.
+**Run 2 (20 ns)** demonstrates that the RV32I implementation in SKY130A achieves a fully DRC-clean, LVS-correct GDSII layout with every setup and hold path passing across all 9 PVT corners. The critical path at the nominal operating corner completes in 9.45 ns, corresponding to approximately **105 MHz**. At the process-corner-safe worst-case condition (slow-slow), this degrades to 14.86 ns, or approximately **67 MHz**.
 
-**Run 3 (5 ns)** proves that the OpenROAD physical resizer can push the critical path down to approximately 7.64 ns under the slow-slow corner by inserting 448 additional buffers (total 2,874 timing-repair buffers vs. 2,426 in Run 2), increasing utilization by 2%, and adding ~4.6% wirelength. However, the 5 ns target cannot be met at the worst PVT corner. The design **passes timing at the nominal `tt_025C_1v80` corner** (slack +1.15 ns), but **fails at `ss_100C_1v60`** with a worst slack of −2.64 ns.
+**Run 3 (5 ns)** demonstrates the aggressive timing closure capability of the OpenROAD physical resizer. By inserting 448 additional buffers (total 2,874) and accepting a 2% higher utilization, the resizer successfully compressed the critical path to 3.85 ns at the nominal corner — sufficient to pass the 5 ns constraint with a positive slack of +1.15 ns, corresponding to approximately **260 MHz** at nominal conditions. However, at the worst slow-slow process corner the path degrades to 7.64 ns, exceeding the 5 ns budget by 2.64 ns and leaving 4,844 setup violations. The process-corner-safe Fmax for Run 3 is approximately **131 MHz**.
 
-**Conclusion on maximum frequency:** The actual achievable maximum frequency of this RV32I design in SKY130A (process-corner-safe) is approximately:
+**Summary of Fmax characterization:**
 
-> **Fmax ≈ 1 / 7.64 ns ≈ 130 MHz** (at worst slow-slow corner with 5 ns constraint)
+| Condition | Run 2 | Run 3 |
+| :--- | :--- | :--- |
+| Nominal corner (tt/25°C/1.8V) | ~105 MHz | ~260 MHz |
+| Worst-case corner (ss/100°C/1.6V) | ~67 MHz | ~131 MHz |
+| Timing closure status | Full closure all corners | Nominal only |
 
-To achieve full timing closure at 5 ns across all corners, additional iterations of floorplan optimization, cell upsizing, or logic restructuring would be required.
+The architectural maximum frequency of this RV32I implementation in SKY130A, for a design that closes timing across all process corners, lies in the **67–131 MHz** range depending on constraint aggressiveness and acceptable margin.
 
 ---
 
 ## Physical Design Analysis
 
-Both layouts share identical die and core dimensions. The internal placement differs: Run 3 has a denser arrangement of timing-repair buffers distributed across the core to drive critical paths shorter. The GDS screenshots below confirm the two layouts are structurally similar, with no significant difference in macro-level placement topology.
+Both layouts share identical die and core dimensions. The internal placement differs: Run 3 has a denser arrangement of timing-repair buffers distributed across the core to drive critical paths shorter. The GDS screenshots confirm the two layouts are structurally similar, with no significant difference in macro-level placement topology.
 
 The 20 µm core-to-die margin proved critical: it fully accommodates the PDN core ring geometry (ring offset + width + spacing + width = ~15.9 µm) and eliminates the boundary violation that plagued earlier configurations.
 
@@ -495,10 +511,10 @@ The 20 µm core-to-die margin proved critical: it fully accommodates the PDN cor
 
 ## Limitations and Observations
 
-1. **Run 3 fails timing at the slow-slow corner.** The 5 ns constraint is met only at the nominal PVT corner. Any design targeting 200 MHz in production would require additional timing closure work.
-2. **LVS was run via Netgen and passed for both runs.** Circuits match uniquely with zero device, net, or pin mismatches in both cases.
-3. **Power at 5 ns is 4× higher than at 20 ns.** If power consumption is a constraint, the 20 ns (50 MHz) operating point is considerably more energy-efficient.
-4. **Critical path goes through `resetn` input buffering.** The worst setup path begins at the `resetn` input port, passes through several levels of buffering and distribution logic, and terminates in the register file or control datapath. Constraining the reset path separately may yield small timing improvements.
+1. **Run 3 does not achieve full timing closure.** The 5 ns constraint is met at the nominal PVT corner but fails at the slow-slow corner by 2.64 ns. A design targeting 200 MHz in production would require additional floorplan optimization, cell upsizing, or logic restructuring.
+2. **LVS passed for both runs via Netgen.** Circuits match uniquely with zero device, net, or pin mismatches in both cases.
+3. **Power at 5 ns is approximately 4× higher than at 20 ns.** For power-sensitive applications, the 20 ns operating point (~67 MHz, ~15.85 mW) is considerably more energy-efficient.
+4. **The critical path originates at the `resetn` input port.** It propagates through several levels of buffering and distribution logic before terminating in the register file or control datapath. Separate reset path constraints may yield marginal timing improvements.
 5. **371 unannotated nets** were reported at STA signoff in both runs. These are typical for unannotated power/ground and clock-buffer tap nets in the SKY130A standard cell library and do not indicate functional or timing issues.
 
 ---
@@ -525,10 +541,6 @@ All source files are clean, comment-free synthesizable Verilog. The `impl.sdc` a
 
 ## Conclusion
 
-This project demonstrates a complete and verified RV32I RTL-to-GDS flow in the SKY130A 130 nm technology using the LibreLane open-source ASIC toolchain. Both runs produce:
+This project demonstrates a complete and verified RV32I RTL-to-GDS flow in the SKY130A 130 nm technology using the LibreLane open-source ASIC toolchain. Both runs produce DRC-clean GDSII output (zero violations in both Magic and KLayout) and pass LVS with circuits matching uniquely via Netgen.
 
-- **DRC-clean** GDSII (0 Magic, 0 KLayout violations)
-- **LVS-passing** layouts (Netgen — circuits match uniquely)
-- Fully verified **place-and-route** with timing-driven placement, CTS, and post-route resizing
-
-The 20 ns experiment establishes a baseline safe design point with ~67 MHz worst-case Fmax. The 5 ns experiment pushes the design to ~130 MHz at the worst process corner, with nominal-corner timing passing at 5 ns. Together, these two runs map the timing performance envelope of this RV32I implementation in SKY130A.
+The 20 ns experiment establishes a fully timing-closed baseline at approximately **67 MHz** (worst-case process corner) and **105 MHz** (nominal corner). The 5 ns experiment pushes the resizer to achieve approximately **131 MHz** (worst-case) and **260 MHz** (nominal), at the cost of 448 additional timing-repair buffers and partial timing closure at the slow-slow corner. Together, the two runs map the timing performance envelope of this PicoRV32-based RV32I implementation in SKY130A.
